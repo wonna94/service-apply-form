@@ -83,19 +83,20 @@
   }
   .reset-top {
     appearance: none;
-    border: none;
-    background: var(--fill);
-    color: var(--quiet);
+    border: 1.5px solid #BFDBFE;
+    background: #EFF6FF;
+    color: #2563EB;
     font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 7px 11px;
     border-radius: 10px;
     cursor: pointer;
+    white-space: nowrap;
     flex-shrink: 0;
-    transition: transform 120ms ease-out;
+    transition: transform 120ms ease-out, background-color 120ms ease;
   }
-  .reset-top:active { transform: scale(0.96); }
+  .reset-top:active { background: #DBEAFE; transform: scale(0.96); }
 
   .card {
     background: var(--card);
@@ -560,7 +561,7 @@
       <h1>휠체어·시각장애인 서비스 신청</h1>
       <p>작성 후 이미지 공유로 바로 보고하세요</p>
     </div>
-    <button type="button" class="reset-top" id="resetBtn">초기화</button>
+    <button type="button" class="reset-top" id="resetBtn">+ 새로 작성</button>
   </div>
 
   <div class="card">
