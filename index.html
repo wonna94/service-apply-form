@@ -190,8 +190,10 @@
   }
 
   .input, .textarea {
+    box-sizing: border-box;
     appearance: none;
     width: 100%;
+    height: 46px;
     border: 1.5px solid transparent;
     background: var(--fill);
     color: var(--text);
@@ -199,7 +201,7 @@
     font-size: 16px;
     font-weight: 500;
     border-radius: 12px;
-    padding: 12px 14px;
+    padding: 0 14px;
     outline: none;
     transition: border-color 140ms ease, background-color 140ms ease;
   }
@@ -212,11 +214,12 @@
     background: var(--card);
   }
   .textarea {
-    min-height: 45px;
-    height: 45px;
+    min-height: 46px;
+    height: 46px;
     padding: 11px 14px;
     resize: none;
-    line-height: 1.35;
+    line-height: 21px;
+    overflow-y: auto;
   }
   .input-invalid {
     border-color: var(--red) !important;
@@ -487,6 +490,67 @@
     color: var(--on-key);
   }
   .secondary-btn:active, .save-link:active { transform: scale(0.98); }
+
+  .flight-lookup-btn {
+    appearance: none;
+    border: 1px solid #c7d9ff;
+    background: #eef4ff;
+    color: #1f5fd6;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .flight-lookup-btn:active { opacity: 0.72; }
+  .flight-lookup-btn:disabled { opacity: 0.55; cursor: default; }
+  .flight-result-box {
+    display: none;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f5f8ff;
+    border: 1px solid #dce6fb;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .flight-result-box.visible { display: block; }
+  .flight-result-box.is-error {
+    background: #fff5f5;
+    border-color: #f8d2d2;
+    color: #c62828;
+  }
+  .flight-res-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 700;
+    color: #143d8f;
+  }
+  .flight-res-meta {
+    margin-top: 4px;
+    color: #3a4559;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .flight-res-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #e2ecff;
+    color: #1f5fd6;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .flight-res-tag.warn {
+    background: #fff0dc;
+    color: #b85c00;
+  }
 </style>
 </head>
 <body>
@@ -611,8 +675,12 @@
     </div>
 
     <div class="field-group">
-      <label class="label" for="noteInfo">비고</label>
-      <textarea class="textarea" id="noteInfo" placeholder="항공편 정보, 짐여부 등 추가 전달사항"></textarea>
+      <div class="label-row">
+        <label class="label" for="noteInfo">비고</label>
+        <button type="button" class="flight-lookup-btn" id="flightLookupBtn">🔍 항공편 조회</button>
+      </div>
+      <textarea class="textarea" id="noteInfo" placeholder="항공편 정보(예: KE853), 짐여부 등 전달사항"></textarea>
+      <div class="flight-result-box" id="flightResultBox" aria-live="polite"></div>
     </div>
 
     <button type="button" class="primary-btn" id="generateBtn">신청서 이미지 만들기</button>
@@ -743,6 +811,45 @@
     return String(str || '').split('').map(ch => JAMO_TO_ENG[ch] || ch).join('').toUpperCase();
   }
 
+  const CHOSEONG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const JUNGSEONG_LIST = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+  const JONGSEONG_LIST = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const COMPLEX_JAMO = {
+    'ㅘ':'HK','ㅙ':'HO','ㅚ':'HL','ㅝ':'NJ','ㅞ':'NP','ㅟ':'NL','ㅢ':'ML',
+    'ㄳ':'RT','ㄵ':'SW','ㄶ':'SG','ㄺ':'FR','ㄻ':'FA','ㄼ':'FQ','ㄽ':'FT',
+    'ㄾ':'FX','ㄿ':'FV','ㅀ':'FG','ㅄ':'QT'
+  };
+  function jamoCharEng(ch) {
+    return COMPLEX_JAMO[ch] || JAMO_TO_ENG[ch] || ch;
+  }
+  function hangulSyllableToEng(ch) {
+    const code = ch.charCodeAt(0) - 0xAC00;
+    if (code < 0 || code > 11171) return ch;
+    const cho = Math.floor(code / (21 * 28));
+    const jung = Math.floor((code % (21 * 28)) / 28);
+    const jong = code % 28;
+    return jamoCharEng(CHOSEONG_LIST[cho]) + jamoCharEng(JUNGSEONG_LIST[jung]) + (jong ? jamoCharEng(JONGSEONG_LIST[jong]) : '');
+  }
+  function convertNoteImmediateJamo(text) {
+    let out = String(text || '');
+    out = out.replace(/[ㅏ-ㅣ]/g, ch => jamoCharEng(ch));
+    out = out.replace(/[ㄱ-ㅎ]{2,}/g, seq => Array.from(seq).map(jamoCharEng).join(''));
+    out = out.replace(/([ㄱ-ㅎ])([0-9])/g, (_, c, d) => jamoCharEng(c) + d);
+    out = out.replace(/(^|[\sA-Z0-9])([가-힣])([0-9]+)/g, (_, pre, syl, num) => pre + hangulSyllableToEng(syl) + num);
+    out = out.replace(/(^|[\s,\/])([a-z]{1,3}\d{0,4}[a-z]?)(?=$|[\s,\/])/g, (_, pre, tok) => pre + tok.toUpperCase());
+    return out;
+  }
+  function convertNoteJamoTokens(text) {
+    let out = convertNoteImmediateJamo(text);
+    out = out.replace(/[ㄱ-ㅎㅏ-ㅣ0-9A-Za-z]+/g, token => {
+      if (!/[ㄱ-ㅎㅏ-ㅣ]/.test(token)) return /^[a-z]+\d+[a-z]?$/i.test(token) ? token.toUpperCase() : token;
+      let res = '';
+      for (const ch of token) res += jamoCharEng(ch);
+      return res.toUpperCase();
+    });
+    return out;
+  }
+
   function getSelectedMulti(chips) {
     return chips.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.dataset.val);
   }
@@ -787,6 +894,7 @@
     elTo.value = '';
     elLook.value = '';
     elNote.value = '';
+    if (flightResultBox) { flightResultBox.className = 'flight-result-box'; flightResultBox.innerHTML = ''; }
     clearPhoto();
     setNowTime(false);
     updatePickupPresetUI();
@@ -953,7 +1061,134 @@
     if (elFrom.value.trim()) routeError.classList.remove('visible');
   });
   elLook.addEventListener('input', () => localStorage.setItem(KEYS.look, elLook.value));
-  elNote.addEventListener('input', () => localStorage.setItem(KEYS.note, elNote.value));
+  let noteComposing = false;
+  elNote.addEventListener('compositionstart', () => { noteComposing = true; });
+  elNote.addEventListener('compositionend', () => {
+    noteComposing = false;
+    elNote.value = convertNoteImmediateJamo(elNote.value);
+    localStorage.setItem(KEYS.note, elNote.value);
+  });
+  elNote.addEventListener('input', () => {
+    if (!noteComposing) {
+      const conv = convertNoteImmediateJamo(elNote.value);
+      if (conv !== elNote.value) elNote.value = conv;
+    }
+    localStorage.setItem(KEYS.note, elNote.value);
+  });
+  elNote.addEventListener('blur', () => {
+    elNote.value = convertNoteJamoTokens(elNote.value);
+    localStorage.setItem(KEYS.note, elNote.value);
+  });
+
+  const FLIGHT_API_BASE = 'https://icn-flight-api.vercel.app';
+  const flightLookupBtn = document.getElementById('flightLookupBtn');
+  const flightResultBox = document.getElementById('flightResultBox');
+
+  function escapeHtmlFlight(str) {
+    return String(str || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+  function toMinutesHHMM(raw) {
+    const d = String(raw || '').replace(/\D/g, '').slice(0, 4);
+    if (d.length !== 4) return null;
+    const h = parseInt(d.slice(0, 2), 10);
+    const m = parseInt(d.slice(2, 4), 10);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+    return h * 60 + m;
+  }
+  function showFlightError(msg) {
+    if (!flightResultBox) return;
+    flightResultBox.className = 'flight-result-box visible is-error';
+    flightResultBox.textContent = msg;
+  }
+  function extractFlightCodeFromNote(text) {
+    const norm = convertNoteJamoTokens(text);
+    const m = /([A-Z0-9]{2}\d{1,4}[A-Z]?)/.exec(norm.toUpperCase());
+    return m ? m[1] : '';
+  }
+  function applyFlightInfo(f, matchedCode) {
+    const shortCity = String(f.airport || '').split('/')[0].trim();
+    const schedRaw4 = String(f.scheduleRaw || '').replace(/\D/g, '').slice(0, 4);
+    const estRaw4 = String(f.estimatedRaw || '').replace(/\D/g, '').slice(0, 4);
+    const schedMin = toMinutesHHMM(schedRaw4);
+    const estMin = toMinutesHHMM(estRaw4);
+    let diffMin = null;
+    if (schedMin !== null && estMin !== null) {
+      diffMin = estMin - schedMin;
+      if (diffMin < -720) diffMin += 1440;
+      if (diffMin > 720) diffMin -= 1440;
+    }
+    const isLater = diffMin !== null ? diffMin > 0 : false;
+    const isDelayed = /지연|결항|회항/.test(f.remark || '') || isLater;
+    const timeLabel = isLater || /지연/.test(f.remark || '') ? '지연' : '변경';
+    const schedTimeFmt = schedRaw4.length === 4 ? `${schedRaw4.slice(0, 2)}:${schedRaw4.slice(2)}` : (f.scheduleTime || '');
+    const estTimeFmt = estRaw4.length === 4 ? `${estRaw4.slice(0, 2)}:${estRaw4.slice(2)}` : (f.estimatedTime || '');
+    const timeVal = estTimeFmt || schedTimeFmt || '';
+    const summary = [f.flightId, shortCity, timeVal].filter(Boolean).join(' ');
+
+    const cur = convertNoteJamoTokens(elNote.value);
+    if (matchedCode) {
+      const re = new RegExp(`\\b${matchedCode}(\\s+[^\\s,\\/]+)?(\\s+\\d{1,2}:\\d{2})?`, 'i');
+      elNote.value = re.test(cur) ? cur.replace(re, summary) : (cur ? `${summary} ${cur}` : summary);
+    } else {
+      elNote.value = cur ? `${summary} ${cur}` : summary;
+    }
+    localStorage.setItem(KEYS.note, elNote.value);
+
+    const timeDesc = (f.estimatedTime && f.estimatedTime !== f.scheduleTime)
+      ? `예정 ${escapeHtmlFlight(f.scheduleTime)} → <b>${timeLabel} ${escapeHtmlFlight(f.estimatedTime)}</b>`
+      : `예정 ${escapeHtmlFlight(f.scheduleTime || '-')}`;
+    const extraParts = [];
+    if (f.terminal) extraParts.push(escapeHtmlFlight(f.terminal));
+    if (f.gate) extraParts.push(`탑승구 <b>${escapeHtmlFlight(f.gate)}</b>`);
+    if (f.carousel) extraParts.push(`수하물 ${escapeHtmlFlight(f.carousel)}`);
+    if (f.exit) extraParts.push(`출구 ${escapeHtmlFlight(f.exit)}`);
+
+    flightResultBox.className = 'flight-result-box visible';
+    flightResultBox.innerHTML =
+      `<div class="flight-res-head">` +
+        `<span>${escapeHtmlFlight(f.airline)} ${escapeHtmlFlight(f.flightId)} · ${escapeHtmlFlight(f.airport)}${f.airportCode ? ' (' + escapeHtmlFlight(f.airportCode) + ')' : ''}</span>` +
+        `<span class="flight-res-tag${isDelayed ? ' warn' : ''}">${escapeHtmlFlight(f.remark || f.direction)}</span>` +
+      `</div>` +
+      `<div class="flight-res-meta">` +
+        `<span>${extraParts.join(' · ')}</span>` +
+        `<span>${timeDesc}</span>` +
+      `</div>`;
+  }
+  async function lookupFlight() {
+    elNote.blur();
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    elNote.value = convertNoteJamoTokens(elNote.value);
+    localStorage.setItem(KEYS.note, elNote.value);
+    const code = extractFlightCodeFromNote(elNote.value);
+    if (!code) {
+      showFlightError('비고 칸에 항공편명을 먼저 입력해 주세요. (예: KE853)');
+      elNote.focus();
+      return;
+    }
+    flightLookupBtn.disabled = true;
+    flightLookupBtn.textContent = '조회 중…';
+    flightResultBox.className = 'flight-result-box visible';
+    flightResultBox.textContent = '인천공항 운항정보를 불러오는 중이에요…';
+    try {
+      const resp = await fetch(`${FLIGHT_API_BASE}/api/flight?q=${encodeURIComponent(code)}`);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok || !Array.isArray(data.flights) || !data.flights.length) {
+        showFlightError(data.message || '항공편 정보를 찾지 못했어요.');
+        return;
+      }
+      applyFlightInfo(data.flights[0], code);
+    } catch (err) {
+      showFlightError('운항정보 서버에 연결하지 못했어요.');
+    } finally {
+      flightLookupBtn.disabled = false;
+      flightLookupBtn.textContent = '🔍 항공편 조회';
+    }
+  }
+  if (flightLookupBtn) flightLookupBtn.addEventListener('click', lookupFlight);
 
   document.querySelectorAll('.pickup-preset').forEach(btn => {
     btn.addEventListener('click', () => {
