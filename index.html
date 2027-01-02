@@ -154,37 +154,48 @@
   .term-row {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 4px;
     flex-wrap: nowrap;
+    min-width: 0;
   }
   .term-label {
-    font-size: 13px;
+    flex: 0 0 auto;
+    width: 30px;
+    font-size: 12.5px;
     font-weight: 700;
     color: var(--accent);
     background: rgba(29, 78, 216, 0.09);
-    padding: 6px 8px;
-    min-width: 36px;
+    padding: 8px 0;
     text-align: center;
     border-radius: 8px;
-    flex-shrink: 0;
+  }
+  .term-divider {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 18px;
+    margin: 0 3px;
+    background: rgba(17, 18, 20, 0.13);
   }
   @media (prefers-color-scheme: dark) {
     .term-label {
       background: rgba(96, 165, 250, 0.16);
     }
+    .term-divider {
+      background: rgba(255, 255, 255, 0.18);
+    }
   }
-  .term-btns {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-wrap: wrap;
+  .term-row .mini-action {
+    flex: 1 1 0;
     min-width: 0;
-  }
-  .term-btns .mini-action {
-    padding: 7px 6px;
+    padding: 8px 2px;
     font-size: 13.5px;
-    min-width: 54px;
     text-align: center;
+  }
+  @media (max-width: 340px) {
+    .term-row { gap: 3px; }
+    .term-label { width: 26px; font-size: 12px; }
+    .term-divider { margin: 0 2px; }
+    .term-row .mini-action { padding: 8px 0; font-size: 12.5px; }
   }
   .pickup-preset.active {
     background: var(--key);
@@ -635,18 +646,13 @@
       <div class="term-rows">
         <div class="term-row">
           <span class="term-label">T1</span>
-          <div class="term-btns">
-            <button type="button" class="mini-action pickup-preset" data-loc="L3C">L3C</button>
-            <button type="button" class="mini-action pickup-preset" data-loc="L5M">L5M</button>
-          </div>
-        </div>
-        <div class="term-row">
+          <button type="button" class="mini-action pickup-preset" data-loc="L3C">L3C</button>
+          <button type="button" class="mini-action pickup-preset" data-loc="L5M">L5M</button>
+          <span class="term-divider" aria-hidden="true"></span>
           <span class="term-label">T2</span>
-          <div class="term-btns">
-            <button type="button" class="mini-action pickup-preset" data-loc="L3A">L3A</button>
-            <button type="button" class="mini-action pickup-preset" data-loc="L5A">L5A</button>
-            <button type="button" class="mini-action pickup-preset" data-loc="NOD">NOD</button>
-          </div>
+          <button type="button" class="mini-action pickup-preset" data-loc="L3A">L3A</button>
+          <button type="button" class="mini-action pickup-preset" data-loc="L5A">L5A</button>
+          <button type="button" class="mini-action pickup-preset" data-loc="NOD">NOD</button>
         </div>
       </div>
       <div class="route-row">
